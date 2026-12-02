@@ -10,21 +10,14 @@ plugins {
     signing
 }
 
-// Dedicated configuration so the smoke harness can pull in an SLF4J binding
-// (slf4j-simple) without polluting the published library artifact. The library
-// API exposes slf4j-api only; consumers bring their own binding.
-val smokeRuntime: Configuration = configurations.create("smokeRuntime") {
-    extendsFrom(configurations.runtimeClasspath.get())
-}
-
-dependencies {
-    smokeRuntime(libs.slf4j.simple)
-}
-
+// The smoke harness lives in the test source set, so it never reaches the
+// published jar. In main it shipped in every release up to 0.3.0 as a public
+// `main` nobody was meant to call. The test runtime classpath already carries
+// the slf4j-simple binding the harness logs through.
 tasks.register<JavaExec>("runSmoke") {
     group = "verification"
     description = "Store/retrieve/delete a secret against the live OS keyring and print the chosen tier. Ctrl-C to exit."
-    classpath = sourceSets.main.get().runtimeClasspath + smokeRuntime
+    classpath = sourceSets.test.get().runtimeClasspath
     mainClass.set("dev.hivens.libvault.desktop.SmokeMainKt")
     jvmArgs("--enable-native-access=ALL-UNNAMED")
     // Surface backend diagnostics (selected tier, D-Bus session path, keyring
@@ -75,9 +68,10 @@ dependencies {
     testImplementation(libs.kotest.assertions)
 }
 
-// Every type a consumer of this artifact compiles against lives in core, so its
-// javadoc jar documents core as well. On its own it would hold one page, for the
-// smoke harness. Named for the artifact rather than the directory, like the jar.
+// Every type a consumer of this artifact compiles against lives in core, and the
+// backends here are internal, so its javadoc jar documents core. On its own it
+// would hold no page at all. Named for the artifact rather than the directory,
+// like the jar.
 dokka {
     moduleName.set("libvault")
     dokkaSourceSets.configureEach {

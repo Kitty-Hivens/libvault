@@ -7,6 +7,14 @@ All notable changes to libvault are documented here. The format follows
 
 ## [Unreleased]
 
+### Removed
+
+- The smoke harness is no longer in the published `libvault` jar. It shipped
+  in every release from 0.1.0 as `dev.hivens.libvault.SmokeMainKt`, and in
+  0.3.0 as `dev.hivens.libvault.desktop.SmokeMainKt`: an interactive harness
+  with a public `main`, never API. `./gradlew :libvault-desktop:runSmoke` runs
+  it as before.
+
 ### Fixed
 
 - The javadoc jar of every artifact held a manifest and not one page. It now

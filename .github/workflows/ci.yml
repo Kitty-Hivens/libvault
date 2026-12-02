@@ -63,8 +63,8 @@ jobs:
             echo "$1: documents $2 ($(unzip -l "$jar" | tail -1 | awk '{print $2}') entries)"
           }
           documents libvault-core dev.hivens.libvault/-secret-vault/index.html
-          # The desktop artifact's own surface is one smoke harness, so what
-          # its reader needs is core's entry point, documented in the same jar.
+          # The desktop artifact has no public surface of its own, so what its
+          # reader needs is core's entry point, documented in the same jar.
           documents libvault-desktop dev.hivens.libvault/-vault/index.html
           documents libvault-android dev.hivens.libvault.android/-android-vault/index.html
           documents libvault-android dev.hivens.libvault/-secret-vault/index.html
