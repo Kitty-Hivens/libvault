@@ -1,12 +1,14 @@
 import com.vanniktech.maven.publish.MavenPublishBaseExtension
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.gradle.plugins.signing.SigningExtension
+import org.jetbrains.dokka.gradle.DokkaExtension
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
 
 plugins {
     alias(libs.plugins.kotlin.jvm) apply false
     alias(libs.plugins.android.library) apply false
     alias(libs.plugins.mavenPublish) apply false
+    alias(libs.plugins.dokka) apply false
 }
 
 // Version comes from the git tag at CI time via `-PappVersion=<tag>`; falls
@@ -48,6 +50,36 @@ subprojects {
         compilerOptions.allWarningsAsErrors.set(true)
     }
 
+    // The javadoc jar is Dokka's HTML of the KDoc. The publish plugin packs
+    // that on its own once Dokka is applied to a module. Without Dokka the jar
+    // held a manifest and not one page: Central accepted it and nobody could
+    // read it.
+    //
+    // A public symbol with no documentation is a gap a reader finds instead of
+    // an answer, and the javadoc jar is where they go looking. Dokka can say
+    // which ones they are, and its warnings fail the build for the reason the
+    // compiler's do: a warning that does not fail piles up unseen behind the
+    // build cache.
+    plugins.withId("org.jetbrains.dokka") {
+        extensions.configure<DokkaExtension> {
+            dokkaSourceSets.configureEach {
+                reportUndocumented.set(true)
+                // Exempt for the reason InternalLibvaultApi gives: nothing in
+                // that package is offered to anybody. Its pages stay published.
+                perPackageOption {
+                    matchingRegex.set("""dev\.hivens\.libvault\.internal(\..*)?""")
+                    reportUndocumented.set(false)
+                }
+            }
+            dokkaPublications.configureEach {
+                failOnWarning.set(true)
+            }
+        }
+        // Part of `check`, so an undocumented symbol fails a local build and
+        // not only the job that packs the jar.
+        tasks.named("check") { dependsOn("dokkaGeneratePublicationHtml") }
+    }
+
     tasks.withType<Jar>().configureEach {
         manifest {
             attributes(
@@ -59,9 +91,10 @@ subprojects {
     }
 
     // Maven Central publishing via the vanniktech plugin (new Central Portal,
-    // central.sonatype.com). It builds the sources + javadoc jars, signs every
-    // artifact, assembles the deployment bundle, and uploads it to the Central
-    // Portal Publisher API. Each module adds its coordinates and description.
+    // central.sonatype.com). It builds the sources jar and the javadoc jar (see
+    // the Dokka block above), signs every artifact, assembles the deployment
+    // bundle, and uploads it to the Central Portal Publisher API. Each module
+    // adds its coordinates and description.
     //
     // Secrets come from ~/.gradle/gradle.properties or env -- NEVER commit them:
     //   mavenCentralUsername / mavenCentralPassword : Central Portal user token

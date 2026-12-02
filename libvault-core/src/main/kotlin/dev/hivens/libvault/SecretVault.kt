@@ -11,12 +11,22 @@ import dev.hivens.libvault.internal.SecretText
  *   - [store] / [delete] return false when the operation did not confirm.
  *   - [retrieve] returns null when the key is absent OR the backend is
  *     unreachable; [contains] returns false in the same cases.
- *   - A blank [key] is a programming error and is rejected with
+ *   - A blank `key` is a programming error and is rejected with
  *     `IllegalArgumentException` (the only thing these methods throw).
  *
  * Implementations are safe to call from any thread. OS-keyring backends serialize
  * work onto a single owned thread and bound each call by [VaultConfig.opTimeoutMs],
  * so a hung keyring service degrades instead of freezing the caller.
+ *
+ * Optional features (listing keys, metadata, labels, unlocking, a change feed,
+ * migration) live on capability interfaces rather than here, so a backend
+ * advertises only what it can actually do. Ask a vault for one with
+ * [asEnumerable] and its siblings, null meaning it does not have it:
+ *
+ * ```
+ * vault.asUnlockable()?.takeIf { it.isLocked() }?.unlock()
+ * val keys = vault.asEnumerable()?.list().orEmpty()
+ * ```
  */
 public interface SecretVault : AutoCloseable {
 

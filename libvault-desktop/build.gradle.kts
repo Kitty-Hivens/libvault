@@ -3,6 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     alias(libs.plugins.kotlin.jvm)
     `java-library`
+    alias(libs.plugins.dokka)
     // vanniktech: applies maven-publish + signing, targets the new Central
     // Portal. Shared configuration lives in the root build.
     alias(libs.plugins.mavenPublish)
@@ -72,6 +73,16 @@ dependencies {
     testRuntimeOnly(libs.junit.platform.launcher)
     testRuntimeOnly(libs.slf4j.simple)
     testImplementation(libs.kotest.assertions)
+}
+
+// Every type a consumer of this artifact compiles against lives in core, so its
+// javadoc jar documents core as well. On its own it would hold one page, for the
+// smoke harness. Named for the artifact rather than the directory, like the jar.
+dokka {
+    moduleName.set("libvault")
+    dokkaSourceSets.configureEach {
+        sourceRoots.from(rootProject.layout.projectDirectory.dir("libvault-core/src/main/kotlin"))
+    }
 }
 
 tasks.test {

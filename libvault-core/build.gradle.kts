@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.kotlin.jvm)
     `java-library`
     alias(libs.plugins.animalSniffer)
+    alias(libs.plugins.dokka)
     alias(libs.plugins.mavenPublish)
     signing
 }

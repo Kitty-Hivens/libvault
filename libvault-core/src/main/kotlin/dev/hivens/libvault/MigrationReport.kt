@@ -6,9 +6,13 @@ package dev.hivens.libvault
  * [failures] lists keys that could not be read or written.
  */
 public data class MigrationReport(
+    /** How many keys the source listed, each of which the migration tried to copy. */
     public val attempted: Int,
+    /** How many keys the target confirmed storing. */
     public val copied: Int,
+    /** How many copied keys were then removed from the source. Zero unless `deleteAfter` was set. */
     public val deleted: Int,
+    /** Keys that could not be read from the source or that the target did not confirm. They stay in the source. */
     public val failures: List<String>,
 ) {
     /** True when every attempted key copied and nothing failed. */

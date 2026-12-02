@@ -7,6 +7,14 @@ All notable changes to libvault are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- The javadoc jar of every artifact held a manifest and not one page. It now
+  carries the KDoc, rendered by Dokka. The `libvault` and `libvault-android`
+  jars include core's API next to their own, so each documents everything its
+  consumers compile against. Every public symbol outside the internal package
+  is documented, and the build fails on one that is not.
+
 ## [0.3.0] - 2026-10-30
 
 Adds an Android backend and splits the library into three artifacts. Desktop

@@ -40,6 +40,35 @@ jobs:
         env:
           LIBVAULT_SECRET_SERVICE: '1'
         run: sh .github/scripts/with-secret-service.sh ./gradlew build --stacktrace
+
+      # The jars a release publishes, the javadoc one in particular. Without
+      # Dokka it held a manifest and nothing else, which Central accepted.
+      - name: The javadoc jars carry the KDoc
+        run: |
+          ./gradlew dokkaJavadocJar --stacktrace
+          # Named pages rather than a file count: most of a Dokka jar is
+          # stylesheets and scripts, so a threshold would pass on a jar that
+          # documented nothing. Dokka dasherises a type name into its path,
+          # so AndroidVault is looked for as -android-vault.
+          documents() {
+            jar=$(ls "$1"/build/libs/*-javadoc.jar)
+            # The end-of-options marker, because a Dokka path can start with
+            # a dash, which grep would otherwise read as an option.
+            if ! unzip -l "$jar" | grep -qF -- "$2"; then
+              echo "FAIL: $1 ships a javadoc jar with no page for $2"
+              echo "pages it does have:"
+              unzip -l "$jar" | grep -F "index.html" | head -40
+              exit 1
+            fi
+            echo "$1: documents $2 ($(unzip -l "$jar" | tail -1 | awk '{print $2}') entries)"
+          }
+          documents libvault-core dev.hivens.libvault/-secret-vault/index.html
+          # The desktop artifact's own surface is one smoke harness, so what
+          # its reader needs is core's entry point, documented in the same jar.
+          documents libvault-desktop dev.hivens.libvault/-vault/index.html
+          documents libvault-android dev.hivens.libvault.android/-android-vault/index.html
+          documents libvault-android dev.hivens.libvault/-secret-vault/index.html
+
       - name: Upload test report on failure
         if: failure()
         uses: actions/upload-artifact@v7

@@ -43,6 +43,15 @@ A desktop application depends on `libvault`, an Android one on
 `libvault-android`. Both bring `libvault-core` along, and the code that uses a
 vault is the same on both.
 
+**The API reference** is the KDoc, published as each artifact's javadoc jar and
+served by javadoc.io: [libvault](https://javadoc.io/doc/dev.hivens/libvault),
+[libvault-android](https://javadoc.io/doc/dev.hivens/libvault-android),
+[libvault-core](https://javadoc.io/doc/dev.hivens/libvault-core). The desktop and
+Android references carry core's API as well, so the one for the artifact you
+depend on covers everything you compile against. A public symbol without
+documentation fails the build. Releases up to 0.3.0 shipped an empty javadoc
+jar, so their pages there are blank.
+
 ## Use
 
 ```kotlin

@@ -25,13 +25,18 @@ public sealed interface KeyDerivation {
      * The [passphrase] is copied during [Vault.open]; the caller may zero its
      * own array immediately after `open()` returns.
      */
-    public data class Passphrase(val passphrase: CharArray) : KeyDerivation {
-        // CharArray uses identity equals/hashCode; override so two Passphrase
-        // values comparing equal means "same characters", matching intuition and
-        // silencing the data-class array footgun.
+    public data class Passphrase(
+        /** The passphrase Argon2id runs over. */
+        val passphrase: CharArray,
+    ) : KeyDerivation {
+        /**
+         * Equal when both hold the same characters. A data class compares an
+         * array by identity, which would make two identical passphrases differ.
+         */
         override fun equals(other: Any?): Boolean =
             this === other || (other is Passphrase && passphrase.contentEquals(other.passphrase))
 
+        /** Hashes the characters, to agree with [equals]. */
         override fun hashCode(): Int = passphrase.contentHashCode()
     }
 }
