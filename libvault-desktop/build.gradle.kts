@@ -1,4 +1,7 @@
+@file:OptIn(ExperimentalAbiValidation::class)
+
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 
 plugins {
     alias(libs.plugins.kotlin.jvm)
@@ -54,6 +57,14 @@ kotlin {
     // Explicit API mode: every public symbol must declare its visibility and
     // carry an explicit return type. Keeps the published surface deliberate.
     explicitApi()
+    // The public API as a committed text dump (api/), as in core. Every type a
+    // consumer uses lives in core and the backends are internal, so this one is
+    // empty, and a declaration that turns up in it was published by mistake.
+    abiValidation()
+}
+
+tasks.named("check") {
+    dependsOn("checkKotlinAbi")
 }
 
 dependencies {

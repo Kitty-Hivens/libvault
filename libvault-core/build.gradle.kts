@@ -1,4 +1,7 @@
+@file:OptIn(ExperimentalAbiValidation::class)
+
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 
 plugins {
     alias(libs.plugins.kotlin.jvm)
@@ -31,6 +34,25 @@ kotlin {
     // Explicit API mode: every public symbol must declare its visibility and
     // carry an explicit return type. Keeps the published surface deliberate.
     explicitApi()
+    // The public API as a committed text dump (api/). check fails when the
+    // compiled API drifts from it, so every change to what consumers see shows
+    // up in review as a diff of that file, including a declaration nobody
+    // meant to publish. Accept a deliberate change with updateKotlinAbi.
+    //
+    // The internal package is left out for the reason InternalLibvaultApi
+    // gives: it carries no compatibility promise. Filtered by package rather
+    // than by the marker, which nested companions and subclasses do not carry.
+    abiValidation {
+        filters {
+            exclude {
+                byNames.add("dev.hivens.libvault.internal.**")
+            }
+        }
+    }
+}
+
+tasks.named("check") {
+    dependsOn("checkKotlinAbi")
 }
 
 dependencies {
