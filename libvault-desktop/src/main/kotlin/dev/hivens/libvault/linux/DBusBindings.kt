@@ -1,12 +1,16 @@
 package dev.hivens.libvault.linux
 
+import dev.hivens.libvault.desktop.bindAll
+import dev.hivens.libvault.desktop.call
+import dev.hivens.libvault.desktop.voidCall
 import java.lang.foreign.Arena
 import java.lang.foreign.FunctionDescriptor
-import java.lang.foreign.Linker
 import java.lang.foreign.MemoryLayout
 import java.lang.foreign.MemorySegment
 import java.lang.foreign.SymbolLookup
 import java.lang.foreign.ValueLayout
+import java.lang.foreign.ValueLayout.ADDRESS
+import java.lang.foreign.ValueLayout.JAVA_INT
 import java.lang.invoke.MethodHandle
 
 /**
@@ -23,7 +27,7 @@ internal class DBusBindings private constructor(
     private val handles: Map<String, MethodHandle>,
 ) {
     fun handle(name: String): MethodHandle =
-        handles[name] ?: error("DBus handle not loaded: $name. Add it to LOAD_SET in DBusBindings.load.")
+        handles[name] ?: error("DBus handle not loaded: $name. Add it to DOWNCALLS in DBusBindings.")
 
     companion object {
         /** Bus types from dbus/dbus-shared.h. */
@@ -46,7 +50,13 @@ internal class DBusBindings private constructor(
 
         private val LIB_CANDIDATES = listOf("dbus-1", "dbus-1.so.3", "libdbus-1.so.3")
 
-        private val LOAD_SET: List<Triple<String, MemoryLayout?, List<MemoryLayout>>> = listOf(
+        /**
+         * Every libdbus symbol this backend binds, with the descriptor it is
+         * bound under. The shipped native-image metadata is rendered from this
+         * map, so a call added here reaches the metadata on its own, and a
+         * handle bound anywhere else fails the test that renders the file.
+         */
+        internal val DOWNCALLS: Map<String, FunctionDescriptor> = linkedMapOf(
             // Connection lifecycle
             //
             // PRIVATE connection (dbus_bus_get_private), not the process-shared
@@ -55,76 +65,52 @@ internal class DBusBindings private constructor(
             // would let another libdbus user in the process (a tray or
             // notification library, say) pop -- and drop -- messages meant for
             // us. A private connection is ours alone.
-            Triple("dbus_bus_get_private", ValueLayout.ADDRESS, listOf(ValueLayout.JAVA_INT, ValueLayout.ADDRESS)),
+            "dbus_bus_get_private" to call(ADDRESS, JAVA_INT, ADDRESS),
             // A private connection must be closed before the final unref.
-            Triple("dbus_connection_close", null, listOf(ValueLayout.ADDRESS)),
-            Triple("dbus_connection_unref", null, listOf(ValueLayout.ADDRESS)),
+            "dbus_connection_close" to voidCall(ADDRESS),
+            "dbus_connection_unref" to voidCall(ADDRESS),
             // exit_on_disconnect defaults TRUE -- a bus restart would call
             // _exit(). We turn it off; a credentials library must not take the
             // host process down with the session bus.
-            Triple("dbus_connection_set_exit_on_disconnect", null, listOf(ValueLayout.ADDRESS, ValueLayout.JAVA_INT)),
-            Triple("dbus_connection_flush", null, listOf(ValueLayout.ADDRESS)),
-            Triple(
-                "dbus_connection_send_with_reply_and_block",
-                ValueLayout.ADDRESS,
-                listOf(ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.JAVA_INT, ValueLayout.ADDRESS),
-            ),
+            "dbus_connection_set_exit_on_disconnect" to voidCall(ADDRESS, JAVA_INT),
+            "dbus_connection_flush" to voidCall(ADDRESS),
+            "dbus_connection_send_with_reply_and_block" to call(ADDRESS, ADDRESS, ADDRESS, JAVA_INT, ADDRESS),
             // Signal subscription + non-blocking receive (watch + unlock pump)
-            Triple("dbus_bus_add_match", null, listOf(ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS)),
-            Triple("dbus_connection_read_write", ValueLayout.JAVA_INT, listOf(ValueLayout.ADDRESS, ValueLayout.JAVA_INT)),
-            Triple("dbus_connection_pop_message", ValueLayout.ADDRESS, listOf(ValueLayout.ADDRESS)),
+            "dbus_bus_add_match" to voidCall(ADDRESS, ADDRESS, ADDRESS),
+            "dbus_connection_read_write" to call(JAVA_INT, ADDRESS, JAVA_INT),
+            "dbus_connection_pop_message" to call(ADDRESS, ADDRESS),
 
             // Message construction / teardown / inspection
-            Triple(
-                "dbus_message_new_method_call",
-                ValueLayout.ADDRESS,
-                listOf(ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS),
-            ),
-            Triple("dbus_message_unref", null, listOf(ValueLayout.ADDRESS)),
-            Triple("dbus_message_get_type", ValueLayout.JAVA_INT, listOf(ValueLayout.ADDRESS)),
-            Triple("dbus_message_get_member", ValueLayout.ADDRESS, listOf(ValueLayout.ADDRESS)),
-            Triple("dbus_message_get_interface", ValueLayout.ADDRESS, listOf(ValueLayout.ADDRESS)),
-            Triple("dbus_message_get_path", ValueLayout.ADDRESS, listOf(ValueLayout.ADDRESS)),
+            "dbus_message_new_method_call" to call(ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS),
+            "dbus_message_unref" to voidCall(ADDRESS),
+            "dbus_message_get_type" to call(JAVA_INT, ADDRESS),
+            "dbus_message_get_member" to call(ADDRESS, ADDRESS),
+            "dbus_message_get_interface" to call(ADDRESS, ADDRESS),
+            "dbus_message_get_path" to call(ADDRESS, ADDRESS),
 
             // Iterator API
-            Triple("dbus_message_iter_init", ValueLayout.JAVA_INT, listOf(ValueLayout.ADDRESS, ValueLayout.ADDRESS)),
-            Triple("dbus_message_iter_init_append", null, listOf(ValueLayout.ADDRESS, ValueLayout.ADDRESS)),
-            Triple(
-                "dbus_message_iter_append_basic",
-                ValueLayout.JAVA_INT,
-                listOf(ValueLayout.ADDRESS, ValueLayout.JAVA_INT, ValueLayout.ADDRESS),
-            ),
-            Triple(
-                "dbus_message_iter_open_container",
-                ValueLayout.JAVA_INT,
-                listOf(ValueLayout.ADDRESS, ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS),
-            ),
-            Triple("dbus_message_iter_close_container", ValueLayout.JAVA_INT, listOf(ValueLayout.ADDRESS, ValueLayout.ADDRESS)),
-            Triple("dbus_message_iter_recurse", null, listOf(ValueLayout.ADDRESS, ValueLayout.ADDRESS)),
-            Triple("dbus_message_iter_next", ValueLayout.JAVA_INT, listOf(ValueLayout.ADDRESS)),
-            Triple("dbus_message_iter_get_arg_type", ValueLayout.JAVA_INT, listOf(ValueLayout.ADDRESS)),
-            Triple("dbus_message_iter_get_basic", null, listOf(ValueLayout.ADDRESS, ValueLayout.ADDRESS)),
+            "dbus_message_iter_init" to call(JAVA_INT, ADDRESS, ADDRESS),
+            "dbus_message_iter_init_append" to voidCall(ADDRESS, ADDRESS),
+            "dbus_message_iter_append_basic" to call(JAVA_INT, ADDRESS, JAVA_INT, ADDRESS),
+            "dbus_message_iter_open_container" to call(JAVA_INT, ADDRESS, JAVA_INT, ADDRESS, ADDRESS),
+            "dbus_message_iter_close_container" to call(JAVA_INT, ADDRESS, ADDRESS),
+            "dbus_message_iter_recurse" to voidCall(ADDRESS, ADDRESS),
+            "dbus_message_iter_next" to call(JAVA_INT, ADDRESS),
+            "dbus_message_iter_get_arg_type" to call(JAVA_INT, ADDRESS),
+            "dbus_message_iter_get_basic" to voidCall(ADDRESS, ADDRESS),
             // Secret values cross as one block, so no per-byte scratch copy of
             // the plaintext is left behind in native memory or on the heap.
-            Triple(
-                "dbus_message_iter_append_fixed_array",
-                ValueLayout.JAVA_INT,
-                listOf(ValueLayout.ADDRESS, ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.JAVA_INT),
-            ),
-            Triple(
-                "dbus_message_iter_get_fixed_array",
-                null,
-                listOf(ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS),
-            ),
+            "dbus_message_iter_append_fixed_array" to call(JAVA_INT, ADDRESS, JAVA_INT, ADDRESS, JAVA_INT),
+            "dbus_message_iter_get_fixed_array" to voidCall(ADDRESS, ADDRESS, ADDRESS),
 
             // Error API
-            Triple("dbus_error_init", null, listOf(ValueLayout.ADDRESS)),
-            Triple("dbus_error_is_set", ValueLayout.JAVA_INT, listOf(ValueLayout.ADDRESS)),
-            Triple("dbus_error_free", null, listOf(ValueLayout.ADDRESS)),
+            "dbus_error_init" to voidCall(ADDRESS),
+            "dbus_error_is_set" to call(JAVA_INT, ADDRESS),
+            "dbus_error_free" to voidCall(ADDRESS),
         )
 
         /**
-         * Load libdbus and bind every symbol in [LOAD_SET]. Returns null when
+         * Load libdbus and bind every symbol in [DOWNCALLS]. Returns null when
          * the library is absent or any symbol is missing -- the Linux backend
          * then reports unavailable and selection degrades to the file fallback.
          */
@@ -136,19 +122,9 @@ internal class DBusBindings private constructor(
                 arena.close()
                 return null
             }
-            val linker = Linker.nativeLinker()
-            val handles = HashMap<String, MethodHandle>(LOAD_SET.size * 2)
-            for ((name, ret, args) in LOAD_SET) {
-                val descriptor = if (ret == null) {
-                    FunctionDescriptor.ofVoid(*args.toTypedArray())
-                } else {
-                    FunctionDescriptor.of(ret, *args.toTypedArray())
-                }
-                val symbol = lookup.find(name).orElse(null) ?: run {
-                    arena.close()
-                    return null
-                }
-                handles[name] = linker.downcallHandle(symbol, descriptor)
+            val handles = lookup.bindAll(DOWNCALLS) ?: run {
+                arena.close()
+                return null
             }
             return DBusBindings(arena, handles)
         }
