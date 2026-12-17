@@ -1,5 +1,6 @@
 package dev.hivens.libvault.windows
 
+import dev.hivens.libvault.desktop.bestEffort
 import dev.hivens.libvault.desktop.bindAll
 import dev.hivens.libvault.desktop.call
 import dev.hivens.libvault.desktop.voidCall
@@ -137,7 +138,7 @@ internal class Win32Bindings private constructor(
     }
 
     fun close() {
-        runCatching { arena.close() }
+        bestEffort { arena.close() }
     }
 
     private fun <T> withCredential(target: String, read: (MemorySegment) -> T): T? = Arena.ofConfined().use { call ->

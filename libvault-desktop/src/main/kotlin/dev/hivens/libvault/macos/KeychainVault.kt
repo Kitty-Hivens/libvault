@@ -118,7 +118,9 @@ internal class KeychainVault private constructor(
             val executor = Executors.newSingleThreadExecutor { r ->
                 Thread(r, "libvault-keychain").apply { isDaemon = true }
             }
-            val setup = try {
+            // Declared, not inferred: Future.get hands back a platform type, and
+            // the when below is exhaustive over the sealed type, not over null.
+            val setup: Setup = try {
                 executor.submit(
                     Callable {
                         val bindings = SecurityBindings.load() ?: return@Callable Setup.Unavailable(VaultAvailability.LibraryUnavailable)
