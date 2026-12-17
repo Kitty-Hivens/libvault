@@ -1,6 +1,7 @@
 package dev.hivens.libvault.internal
 
 import dev.hivens.libvault.SecretVault
+import dev.hivens.libvault.Vault
 import dev.hivens.libvault.VaultTier
 
 /**

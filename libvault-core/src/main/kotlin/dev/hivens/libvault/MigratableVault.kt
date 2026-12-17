@@ -3,7 +3,7 @@ package dev.hivens.libvault
 /**
  * A [SecretVault] that can move its secrets into another vault -- e.g. file ->
  * keyring after an interactive unlock, or keyring -> file before disabling it.
- * Composed over enumerate + retrieve + [target] store; discover with [asMigratable].
+ * Composed over enumerate + retrieve + `target` store. Discover with [asMigratable].
  */
 public interface MigratableVault {
     /**

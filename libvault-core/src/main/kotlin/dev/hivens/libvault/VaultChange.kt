@@ -14,6 +14,8 @@ public enum class ChangeKind { Created, Modified, Deleted }
  * than trust the key field exhaustively.
  */
 public data class VaultChange(
+    /** The bare key of the entry that changed, or null when the backend could not tell which one. */
     public val key: String?,
+    /** Whether the entry was created, modified or deleted. */
     public val kind: ChangeKind,
 )

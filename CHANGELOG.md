@@ -7,6 +7,47 @@ All notable changes to libvault are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-17
+
+Ships the reachability metadata a GraalVM native image needs, so an application
+builds one against the jar as it is. The javadoc jars carry the KDoc, and the
+smoke harness is out of the published jar.
+
+### Added
+
+- GraalVM native-image metadata in the `libvault` jar, under
+  `META-INF/native-image/dev.hivens/libvault/`: every foreign call shape the
+  Secret Service, Credential Manager and Keychain bindings use, and the keyring
+  service registration `Vault` loads. An application that builds a native image
+  needs nothing of its own for libvault beyond
+  `--enable-native-access=ALL-UNNAMED`. The jar's `native-image.properties`
+  enables `SharedArenaSupport`, which closing a vault needs: the backends bind
+  their calls in a shared arena and a native image closes one only with that
+  option. The encrypted-file tier needs no metadata: its AES-GCM, PBKDF2 and
+  SecureRandom come from the JDK, which native-image registers from the
+  reachable `getInstance` calls, and Argon2id is plain Java.
+- A check program that drives every tier without user input,
+  `./gradlew :libvault-desktop:nativeCheck` as a native image and
+  `nativeCheckOnJvm` as the JVM baseline, with `nativeAgentRun` recording what
+  a run reaches. CI builds and runs the image on Linux against the published
+  jar and its metadata.
+
+### Removed
+
+- The smoke harness is no longer in the published `libvault` jar. It shipped
+  in every release from 0.1.0 as `dev.hivens.libvault.SmokeMainKt`, and in
+  0.3.0 as `dev.hivens.libvault.desktop.SmokeMainKt`: an interactive harness
+  with a public `main`, never API. `./gradlew :libvault-desktop:runSmoke` runs
+  it as before.
+
+### Fixed
+
+- The javadoc jar of every artifact held a manifest and not one page. It now
+  carries the KDoc, rendered by Dokka. The `libvault` and `libvault-android`
+  jars include core's API next to their own, so each documents everything its
+  consumers compile against. Every public symbol outside the internal package
+  is documented, and the build fails on one that is not.
+
 ## [0.3.0] - 2026-10-30
 
 Adds an Android backend and splits the library into three artifacts. Desktop

@@ -6,8 +6,14 @@ package dev.hivens.libvault
  * (offer unlock) or genuinely absent (don't)?" before committing.
  */
 public data class VaultStatus(
+    /** The tier this status describes. */
     public val tier: VaultTier,
+    /**
+     * The label [SecretVault.backend] would carry if the tier opened. For an OS
+     * keyring that did not open, the platform keyring's own label instead.
+     */
     public val backend: String,
+    /** Whether the tier would open, and if not, why. */
     public val availability: VaultAvailability,
 ) {
     /** True only when [availability] is [VaultAvailability.Available]. */

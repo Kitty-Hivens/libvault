@@ -11,7 +11,9 @@ import java.time.Instant
 public data class EntryMetadata(
     /** Human-readable label shown in OS tools (seahorse, Keychain Access), if any. */
     public val label: String?,
+    /** When the entry was first stored, or null where the backend does not record it. Windows Credential Manager never does. */
     public val created: Instant?,
+    /** When the entry was last stored, or null where the backend does not record it. */
     public val modified: Instant?,
     /** Extra searchable attributes attached at store time (beyond the scoping ones). */
     public val attributes: Map<String, String>,

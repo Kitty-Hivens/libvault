@@ -1,0 +1,239 @@
+public final class dev/hivens/libvault/Accessibility : java/lang/Enum {
+	public static final field AfterFirstUnlock Ldev/hivens/libvault/Accessibility;
+	public static final field AfterFirstUnlockThisDeviceOnly Ldev/hivens/libvault/Accessibility;
+	public static final field WhenUnlocked Ldev/hivens/libvault/Accessibility;
+	public static final field WhenUnlockedThisDeviceOnly Ldev/hivens/libvault/Accessibility;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/libvault/Accessibility;
+	public static fun values ()[Ldev/hivens/libvault/Accessibility;
+}
+
+public final class dev/hivens/libvault/CapabilitiesKt {
+	public static final fun asDescribable (Ldev/hivens/libvault/SecretVault;)Ldev/hivens/libvault/DescribableVault;
+	public static final fun asEnumerable (Ldev/hivens/libvault/SecretVault;)Ldev/hivens/libvault/EnumerableVault;
+	public static final fun asLabeled (Ldev/hivens/libvault/SecretVault;)Ldev/hivens/libvault/LabeledVault;
+	public static final fun asMigratable (Ldev/hivens/libvault/SecretVault;)Ldev/hivens/libvault/MigratableVault;
+	public static final fun asUnlockable (Ldev/hivens/libvault/SecretVault;)Ldev/hivens/libvault/UnlockableVault;
+	public static final fun asWatchable (Ldev/hivens/libvault/SecretVault;)Ldev/hivens/libvault/WatchableVault;
+}
+
+public final class dev/hivens/libvault/ChangeKind : java/lang/Enum {
+	public static final field Created Ldev/hivens/libvault/ChangeKind;
+	public static final field Deleted Ldev/hivens/libvault/ChangeKind;
+	public static final field Modified Ldev/hivens/libvault/ChangeKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/libvault/ChangeKind;
+	public static fun values ()[Ldev/hivens/libvault/ChangeKind;
+}
+
+public abstract interface class dev/hivens/libvault/DescribableVault {
+	public abstract fun describe (Ljava/lang/String;)Ldev/hivens/libvault/EntryMetadata;
+}
+
+public final class dev/hivens/libvault/EntryMetadata {
+	public fun <init> (Ljava/lang/String;Ljava/time/Instant;Ljava/time/Instant;Ljava/util/Map;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/time/Instant;
+	public final fun component3 ()Ljava/time/Instant;
+	public final fun component4 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/time/Instant;Ljava/time/Instant;Ljava/util/Map;)Ldev/hivens/libvault/EntryMetadata;
+	public static synthetic fun copy$default (Ldev/hivens/libvault/EntryMetadata;Ljava/lang/String;Ljava/time/Instant;Ljava/time/Instant;Ljava/util/Map;ILjava/lang/Object;)Ldev/hivens/libvault/EntryMetadata;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAttributes ()Ljava/util/Map;
+	public final fun getCreated ()Ljava/time/Instant;
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getModified ()Ljava/time/Instant;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/hivens/libvault/EnumerableVault {
+	public abstract fun clear ()I
+	public abstract fun list ()Ljava/util/List;
+}
+
+public abstract interface class dev/hivens/libvault/KeyDerivation {
+}
+
+public final class dev/hivens/libvault/KeyDerivation$MachineBound : dev/hivens/libvault/KeyDerivation {
+	public static final field INSTANCE Ldev/hivens/libvault/KeyDerivation$MachineBound;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/libvault/KeyDerivation$Passphrase : dev/hivens/libvault/KeyDerivation {
+	public fun <init> ([C)V
+	public final fun component1 ()[C
+	public final fun copy ([C)Ldev/hivens/libvault/KeyDerivation$Passphrase;
+	public static synthetic fun copy$default (Ldev/hivens/libvault/KeyDerivation$Passphrase;[CILjava/lang/Object;)Ldev/hivens/libvault/KeyDerivation$Passphrase;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPassphrase ()[C
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/hivens/libvault/LabeledVault {
+	public abstract fun store (Ljava/lang/String;[BLjava/lang/String;Ljava/util/Map;)Z
+	public static synthetic fun store$default (Ldev/hivens/libvault/LabeledVault;Ljava/lang/String;[BLjava/lang/String;Ljava/util/Map;ILjava/lang/Object;)Z
+}
+
+public final class dev/hivens/libvault/LabeledVault$DefaultImpls {
+	public static synthetic fun store$default (Ldev/hivens/libvault/LabeledVault;Ljava/lang/String;[BLjava/lang/String;Ljava/util/Map;ILjava/lang/Object;)Z
+}
+
+public abstract interface class dev/hivens/libvault/MigratableVault {
+	public abstract fun migrateTo (Ldev/hivens/libvault/SecretVault;Z)Ldev/hivens/libvault/MigrationReport;
+	public static synthetic fun migrateTo$default (Ldev/hivens/libvault/MigratableVault;Ldev/hivens/libvault/SecretVault;ZILjava/lang/Object;)Ldev/hivens/libvault/MigrationReport;
+}
+
+public final class dev/hivens/libvault/MigratableVault$DefaultImpls {
+	public static synthetic fun migrateTo$default (Ldev/hivens/libvault/MigratableVault;Ldev/hivens/libvault/SecretVault;ZILjava/lang/Object;)Ldev/hivens/libvault/MigrationReport;
+}
+
+public final class dev/hivens/libvault/MigrationReport {
+	public fun <init> (IIILjava/util/List;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun component4 ()Ljava/util/List;
+	public final fun copy (IIILjava/util/List;)Ldev/hivens/libvault/MigrationReport;
+	public static synthetic fun copy$default (Ldev/hivens/libvault/MigrationReport;IIILjava/util/List;ILjava/lang/Object;)Ldev/hivens/libvault/MigrationReport;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAttempted ()I
+	public final fun getComplete ()Z
+	public final fun getCopied ()I
+	public final fun getDeleted ()I
+	public final fun getFailures ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/hivens/libvault/SecretVault : java/lang/AutoCloseable {
+	public abstract fun close ()V
+	public abstract fun contains (Ljava/lang/String;)Z
+	public abstract fun delete (Ljava/lang/String;)Z
+	public abstract fun getBackend ()Ljava/lang/String;
+	public fun getSecure ()Z
+	public abstract fun getTier ()Ldev/hivens/libvault/VaultTier;
+	public abstract fun retrieve (Ljava/lang/String;)[B
+	public fun retrieveString (Ljava/lang/String;)[C
+	public abstract fun store (Ljava/lang/String;[B)Z
+	public fun storeString (Ljava/lang/String;[C)Z
+}
+
+public final class dev/hivens/libvault/SecretVault$DefaultImpls {
+	public static fun getSecure (Ldev/hivens/libvault/SecretVault;)Z
+	public static fun retrieveString (Ldev/hivens/libvault/SecretVault;Ljava/lang/String;)[C
+	public static fun storeString (Ldev/hivens/libvault/SecretVault;Ljava/lang/String;[C)Z
+}
+
+public final class dev/hivens/libvault/UnlockPolicy : java/lang/Enum {
+	public static final field IfLocked Ldev/hivens/libvault/UnlockPolicy;
+	public static final field Never Ldev/hivens/libvault/UnlockPolicy;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/libvault/UnlockPolicy;
+	public static fun values ()[Ldev/hivens/libvault/UnlockPolicy;
+}
+
+public abstract interface class dev/hivens/libvault/UnlockableVault {
+	public abstract fun isLocked ()Z
+	public abstract fun lock ()Z
+	public abstract fun unlock ()Z
+}
+
+public final class dev/hivens/libvault/Vault {
+	public static final field INSTANCE Ldev/hivens/libvault/Vault;
+	public final fun collections (Ldev/hivens/libvault/VaultConfig;)Ljava/util/List;
+	public final fun open (Ldev/hivens/libvault/VaultConfig;)Ldev/hivens/libvault/SecretVault;
+	public final fun probe (Ldev/hivens/libvault/VaultConfig;)Ljava/util/List;
+}
+
+public final class dev/hivens/libvault/VaultAvailability : java/lang/Enum {
+	public static final field Available Ldev/hivens/libvault/VaultAvailability;
+	public static final field LibraryUnavailable Ldev/hivens/libvault/VaultAvailability;
+	public static final field Locked Ldev/hivens/libvault/VaultAvailability;
+	public static final field ServiceUnavailable Ldev/hivens/libvault/VaultAvailability;
+	public static final field Unsupported Ldev/hivens/libvault/VaultAvailability;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/libvault/VaultAvailability;
+	public static fun values ()[Ldev/hivens/libvault/VaultAvailability;
+}
+
+public final class dev/hivens/libvault/VaultChange {
+	public fun <init> (Ljava/lang/String;Ldev/hivens/libvault/ChangeKind;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/hivens/libvault/ChangeKind;
+	public final fun copy (Ljava/lang/String;Ldev/hivens/libvault/ChangeKind;)Ldev/hivens/libvault/VaultChange;
+	public static synthetic fun copy$default (Ldev/hivens/libvault/VaultChange;Ljava/lang/String;Ldev/hivens/libvault/ChangeKind;ILjava/lang/Object;)Ldev/hivens/libvault/VaultChange;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getKey ()Ljava/lang/String;
+	public final fun getKind ()Ldev/hivens/libvault/ChangeKind;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/libvault/VaultConfig {
+	public fun <init> (Ljava/lang/String;ZLjava/nio/file/Path;Ldev/hivens/libvault/KeyDerivation;JJLjava/util/List;JLdev/hivens/libvault/Accessibility;Ljava/lang/String;Ldev/hivens/libvault/UnlockPolicy;)V
+	public synthetic fun <init> (Ljava/lang/String;ZLjava/nio/file/Path;Ldev/hivens/libvault/KeyDerivation;JJLjava/util/List;JLdev/hivens/libvault/Accessibility;Ljava/lang/String;Ldev/hivens/libvault/UnlockPolicy;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ljava/lang/String;
+	public final fun component11 ()Ldev/hivens/libvault/UnlockPolicy;
+	public final fun component2 ()Z
+	public final fun component3 ()Ljava/nio/file/Path;
+	public final fun component4 ()Ldev/hivens/libvault/KeyDerivation;
+	public final fun component5 ()J
+	public final fun component6 ()J
+	public final fun component7 ()Ljava/util/List;
+	public final fun component8 ()J
+	public final fun component9 ()Ldev/hivens/libvault/Accessibility;
+	public final fun copy (Ljava/lang/String;ZLjava/nio/file/Path;Ldev/hivens/libvault/KeyDerivation;JJLjava/util/List;JLdev/hivens/libvault/Accessibility;Ljava/lang/String;Ldev/hivens/libvault/UnlockPolicy;)Ldev/hivens/libvault/VaultConfig;
+	public static synthetic fun copy$default (Ldev/hivens/libvault/VaultConfig;Ljava/lang/String;ZLjava/nio/file/Path;Ldev/hivens/libvault/KeyDerivation;JJLjava/util/List;JLdev/hivens/libvault/Accessibility;Ljava/lang/String;Ldev/hivens/libvault/UnlockPolicy;ILjava/lang/Object;)Ldev/hivens/libvault/VaultConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAccessibility ()Ldev/hivens/libvault/Accessibility;
+	public final fun getAllowSoftwareFallback ()Z
+	public final fun getCollection ()Ljava/lang/String;
+	public final fun getKeyDerivation ()Ldev/hivens/libvault/KeyDerivation;
+	public final fun getNamespace ()Ljava/lang/String;
+	public final fun getOpTimeoutMs ()J
+	public final fun getPreferredTiers ()Ljava/util/List;
+	public final fun getProbeTimeoutMs ()J
+	public final fun getSoftwareFilePath ()Ljava/nio/file/Path;
+	public final fun getUnlockPolicy ()Ldev/hivens/libvault/UnlockPolicy;
+	public final fun getUnlockTimeoutMs ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/libvault/VaultStatus {
+	public fun <init> (Ldev/hivens/libvault/VaultTier;Ljava/lang/String;Ldev/hivens/libvault/VaultAvailability;)V
+	public final fun component1 ()Ldev/hivens/libvault/VaultTier;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ldev/hivens/libvault/VaultAvailability;
+	public final fun copy (Ldev/hivens/libvault/VaultTier;Ljava/lang/String;Ldev/hivens/libvault/VaultAvailability;)Ldev/hivens/libvault/VaultStatus;
+	public static synthetic fun copy$default (Ldev/hivens/libvault/VaultStatus;Ldev/hivens/libvault/VaultTier;Ljava/lang/String;Ldev/hivens/libvault/VaultAvailability;ILjava/lang/Object;)Ldev/hivens/libvault/VaultStatus;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAvailability ()Ldev/hivens/libvault/VaultAvailability;
+	public final fun getBackend ()Ljava/lang/String;
+	public final fun getSecure ()Z
+	public final fun getTier ()Ldev/hivens/libvault/VaultTier;
+	public final fun getUsable ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/hivens/libvault/VaultTier : java/lang/Enum {
+	public static final field Memory Ldev/hivens/libvault/VaultTier;
+	public static final field None Ldev/hivens/libvault/VaultTier;
+	public static final field OsKeyring Ldev/hivens/libvault/VaultTier;
+	public static final field SoftwareFile Ldev/hivens/libvault/VaultTier;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getOsBacked ()Z
+	public static fun valueOf (Ljava/lang/String;)Ldev/hivens/libvault/VaultTier;
+	public static fun values ()[Ldev/hivens/libvault/VaultTier;
+}
+
+public abstract interface class dev/hivens/libvault/WatchableVault {
+	public abstract fun onWatch (Lkotlin/jvm/functions/Function1;)Ljava/lang/AutoCloseable;
+}
+

@@ -12,6 +12,8 @@ concurrency:
 env:
   JAVA_VERSION: '22'
   JAVA_DISTRIBUTION: 'temurin'
+  GRAALVM_VERSION: '25'
+  GRAALVM_DISTRIBUTION: 'graalvm-community'
 
 jobs:
   build:
@@ -40,12 +42,82 @@ jobs:
         env:
           LIBVAULT_SECRET_SERVICE: '1'
         run: sh .github/scripts/with-secret-service.sh ./gradlew build --stacktrace
+
+      # The jars a release publishes, the javadoc one in particular. Without
+      # Dokka it held a manifest and nothing else, which Central accepted.
+      - name: The javadoc jars carry the KDoc
+        run: |
+          ./gradlew dokkaJavadocJar --stacktrace
+          # Named pages rather than a file count: most of a Dokka jar is
+          # stylesheets and scripts, so a threshold would pass on a jar that
+          # documented nothing. Dokka dasherises a type name into its path,
+          # so AndroidVault is looked for as -android-vault.
+          documents() {
+            jar=$(ls "$1"/build/libs/*-javadoc.jar)
+            # The end-of-options marker, because a Dokka path can start with
+            # a dash, which grep would otherwise read as an option.
+            if ! unzip -l "$jar" | grep -qF -- "$2"; then
+              echo "FAIL: $1 ships a javadoc jar with no page for $2"
+              echo "pages it does have:"
+              unzip -l "$jar" | grep -F "index.html" | head -40
+              exit 1
+            fi
+            echo "$1: documents $2 ($(unzip -l "$jar" | tail -1 | awk '{print $2}') entries)"
+          }
+          documents libvault-core dev.hivens.libvault/-secret-vault/index.html
+          # The desktop artifact has no public surface of its own, so what its
+          # reader needs is core's entry point, documented in the same jar.
+          documents libvault-desktop dev.hivens.libvault/-vault/index.html
+          documents libvault-android dev.hivens.libvault.android/-android-vault/index.html
+          documents libvault-android dev.hivens.libvault/-secret-vault/index.html
+
       - name: Upload test report on failure
         if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: test-results
           path: '**/build/reports/tests/test'
+          retention-days: 7
+
+  # The check program built as a GraalVM native image against the library jar
+  # and its metadata, then run, which is what a consumer's native build sees.
+  # Catches a foreign call shape added without metadata before it reaches a
+  # release. Linux only: the Windows and macOS bindings carry metadata recorded
+  # from their own descriptors, with no runner to build an image on.
+  native:
+    name: Native image (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: graalvm/setup-graalvm@v1
+        with:
+          java-version: ${{ env.GRAALVM_VERSION }}
+          distribution: ${{ env.GRAALVM_DISTRIBUTION }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: gradle/actions/setup-gradle@v6
+
+      # The check drives the OS keyring tier, so it needs a Secret Service of
+      # its own, as the test job does.
+      - name: A Secret Service to check against
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gnome-keyring dbus libsecret-tools
+
+      # The tracing agent's view of the same program on the JVM, for updating
+      # the JDK entries in the shipped metadata when a JDK or a tier changes.
+      - name: Record with the native-image agent
+        run: sh .github/scripts/with-secret-service.sh ./gradlew :libvault-desktop:nativeAgentRun --stacktrace
+
+      - name: Build and run the native check
+        run: sh .github/scripts/with-secret-service.sh ./gradlew :libvault-desktop:nativeCheck --stacktrace
+
+      - name: Upload the agent output
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-agent-linux
+          path: libvault-desktop/build/native-agent
           retention-days: 7
 
   # The Android backend is the Keystore, and the Keystore exists only on a

@@ -10,6 +10,7 @@ import dev.hivens.libvault.MigrationReport
 import dev.hivens.libvault.SecretVault
 import dev.hivens.libvault.UnlockPolicy
 import dev.hivens.libvault.UnlockableVault
+import dev.hivens.libvault.Vault
 import dev.hivens.libvault.VaultAvailability
 import dev.hivens.libvault.VaultChange
 import dev.hivens.libvault.VaultConfig

@@ -1,7 +1,7 @@
 package dev.hivens.libvault
 
 /**
- * A [SecretVault] that can attach a human [label] and extra searchable
+ * A [SecretVault] that can attach a human `label` and extra searchable
  * [attributes][store] when storing. The label shows in OS tools (seahorse,
  * Keychain Access); both are ignored where the backend can't carry them.
  * Discover with [asLabeled].

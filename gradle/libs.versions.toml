@@ -47,6 +47,10 @@ androidxTestJunit  = "1.3.0"
 # and bump -- this is a starting point, not necessarily the newest.
 mavenPublish = "0.37.0"
 
+# API reference from the KDoc. The publish plugin sees it applied and packs its
+# HTML output into the javadoc jar instead of an empty one.
+dokka = "2.3.0"
+
 [libraries]
 slf4j-api    = { group = "org.slf4j", name = "slf4j-api",    version.ref = "slf4j" }
 slf4j-simple = { group = "org.slf4j", name = "slf4j-simple", version.ref = "slf4j" }
@@ -67,3 +71,4 @@ kotlin-jvm      = { id = "org.jetbrains.kotlin.jvm",     version.ref = "kotlin" 
 android-library = { id = "com.android.library",          version.ref = "agp" }
 mavenPublish    = { id = "com.vanniktech.maven.publish", version.ref = "mavenPublish" }
 animalSniffer   = { id = "ru.vyarus.animalsniffer",      version.ref = "animalSniffer" }
+dokka           = { id = "org.jetbrains.dokka",          version.ref = "dokka" }

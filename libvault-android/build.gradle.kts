@@ -4,6 +4,7 @@ plugins {
     // AGP compiles the Kotlin sources itself (built-in Kotlin), with the Kotlin
     // Gradle plugin the root build puts on the classpath.
     alias(libs.plugins.android.library)
+    alias(libs.plugins.dokka)
     alias(libs.plugins.mavenPublish)
     signing
 }
@@ -46,6 +47,15 @@ dependencies {
     // emulator attached.
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.junit)
+}
+
+// AndroidVault hands back core's types and takes core's config, so the javadoc
+// jar documents core as well, and every type on the entry point's page links
+// to a page in the same jar.
+dokka {
+    dokkaSourceSets.configureEach {
+        sourceRoots.from(rootProject.layout.projectDirectory.dir("libvault-core/src/main/kotlin"))
+    }
 }
 
 mavenPublishing {
