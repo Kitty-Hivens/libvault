@@ -167,7 +167,13 @@ internal class KeystoreVault private constructor(
             return try {
                 roundTrips(KeystoreFileKey.generate(probeAlias))
             } finally {
-                runCatching { keyStore.deleteEntry(probeAlias) }
+                try {
+                    keyStore.deleteEntry(probeAlias)
+                } catch (_: Throwable) {
+                    // The probe key is this process's own and already unused.
+                    // A Keystore that will not delete it leaves the caller
+                    // nothing to act on, and the probe's answer still stands.
+                }
             }
         }
 

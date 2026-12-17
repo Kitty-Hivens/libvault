@@ -1,5 +1,6 @@
 package dev.hivens.libvault.linux
 
+import dev.hivens.libvault.desktop.bestEffort
 import dev.hivens.libvault.ChangeKind
 import dev.hivens.libvault.DescribableVault
 import dev.hivens.libvault.EntryMetadata
@@ -169,7 +170,7 @@ internal class SecretServiceVault private constructor(
         if (!open.compareAndSet(true, false)) return
         // A watch callback runs on the dispatch thread, and may close the vault.
         if (Thread.currentThread() === dispatchThread) return
-        runCatching { dispatchThread.join(replyTimeoutMs.toLong() + 1_000) }
+        bestEffort { dispatchThread.join(replyTimeoutMs.toLong() + 1_000) }
     }
 
     /** One queued op, and the value its caller gets if the vault closes before it runs. */
@@ -216,7 +217,7 @@ internal class SecretServiceVault private constructor(
             // WrongMethodType, OOM) must still complete setup, or create()
             // waits the full budget.
             log.warn("secret-service dispatch thread crashed: {}", t.message ?: t.javaClass.simpleName)
-            runCatching { failSetup(VaultAvailability.ServiceUnavailable) }
+            bestEffort { failSetup(VaultAvailability.ServiceUnavailable) }
         } finally {
             // Callers first: teardown closes the session over the bus and can
             // take up to a reply timeout of its own.
@@ -232,7 +233,7 @@ internal class SecretServiceVault private constructor(
             failSetup(VaultAvailability.ServiceUnavailable); return
         }
         conn = c
-        runCatching { bindings.handle("dbus_connection_set_exit_on_disconnect").invokeExact(c, 0) as Unit }
+        bestEffort { bindings.handle("dbus_connection_set_exit_on_disconnect").invokeExact(c, 0) as Unit }
 
         val s = openSession()
         if (s == null) {
@@ -285,7 +286,7 @@ internal class SecretServiceVault private constructor(
                 drainSignals()
             } catch (t: Throwable) {
                 log.warn("secret-service dispatch iteration threw: {}", t.message)
-                runCatching { Thread.sleep(200) }
+                bestEffort { Thread.sleep(200) }
             }
         }
     }
@@ -302,7 +303,7 @@ internal class SecretServiceVault private constructor(
             } catch (t: Throwable) {
                 log.warn("signal dispatch threw, dropping: {}", t.message)
             } finally {
-                runCatching { unref.invokeExact(msg) as Unit }
+                bestEffort { unref.invokeExact(msg) as Unit }
             }
         }
     }
@@ -353,13 +354,13 @@ internal class SecretServiceVault private constructor(
         if (!tornDown.compareAndSet(false, true)) return
         val c = conn
         if (c != null) {
-            runCatching { closeSession() }
+            bestEffort { closeSession() }
             // Private connection: close (detach from the bus, release the
             // socket) before the final unref.
-            runCatching { bindings.handle("dbus_connection_close").invokeExact(c) as Unit }
-            runCatching { bindings.handle("dbus_connection_unref").invokeExact(c) as Unit }
+            bestEffort { bindings.handle("dbus_connection_close").invokeExact(c) as Unit }
+            bestEffort { bindings.handle("dbus_connection_unref").invokeExact(c) as Unit }
         }
-        runCatching { bindings.arena.close() }
+        bestEffort { bindings.arena.close() }
     }
 
     // ── Op implementations (run on the dispatch thread) ───────────────────────
@@ -655,7 +656,7 @@ internal class SecretServiceVault private constructor(
         Arena.ofConfined().use { call ->
             val error = call.allocate(bindings.errorLayout)
             bindings.handle("dbus_error_init").invokeExact(error) as Unit
-            runCatching { bindings.handle("dbus_bus_add_match").invokeExact(c, call.allocateUtf8(rule), error) as Unit }
+            bestEffort { bindings.handle("dbus_bus_add_match").invokeExact(c, call.allocateUtf8(rule), error) as Unit }
             freeErrorIfSet(error)
         }
     }
@@ -700,7 +701,7 @@ internal class SecretServiceVault private constructor(
 
     private fun freeErrorIfSet(error: MemorySegment) {
         if ((bindings.handle("dbus_error_is_set").invokeExact(error) as Int) != 0) {
-            runCatching { bindings.handle("dbus_error_free").invokeExact(error) as Unit }
+            bestEffort { bindings.handle("dbus_error_free").invokeExact(error) as Unit }
         }
     }
 
@@ -739,10 +740,10 @@ internal class SecretServiceVault private constructor(
                     val hasArgs = (bindings.handle("dbus_message_iter_init").invokeExact(reply, rIter) as Int) != 0
                     return readReply(call, rIter, hasArgs)
                 } finally {
-                    runCatching { bindings.handle("dbus_message_unref").invokeExact(reply) as Unit }
+                    bestEffort { bindings.handle("dbus_message_unref").invokeExact(reply) as Unit }
                 }
             } finally {
-                runCatching { bindings.handle("dbus_message_unref").invokeExact(msg) as Unit }
+                bestEffort { bindings.handle("dbus_message_unref").invokeExact(msg) as Unit }
             }
         }
     }

@@ -7,8 +7,6 @@ All notable changes to libvault are documented here. The format follows
 
 ## [Unreleased]
 
-## [0.4.1] - 2026-12-17
-
 ### Changed
 
 - The native-image metadata the jar ships is rendered from the descriptor maps
@@ -20,6 +18,12 @@ All notable changes to libvault are documented here. The format follows
   the metadata, where before it would have failed in a consumer's native build
   and nowhere else. Linux is the only platform CI builds an image on, which
   left the Windows and macOS shapes with nothing behind them.
+- Dependencies: Kotlin 2.5.0 and the Android Gradle Plugin 9.5.3. Builds with
+  Gradle 9.9.4. Kotlin 2.5.0 reports a dropped `Result` and a `when` over a
+  platform type, both of which this release spells out instead: the teardown
+  paths say `bestEffort` where they said `runCatching` and dropped what it
+  returned, and the two backends that read a setup result off a `Future`
+  declare its type. No behaviour changes with either.
 
 ## [0.4.0] - 2026-12-17
 

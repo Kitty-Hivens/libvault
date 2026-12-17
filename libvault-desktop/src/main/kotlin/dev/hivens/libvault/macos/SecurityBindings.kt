@@ -1,5 +1,6 @@
 package dev.hivens.libvault.macos
 
+import dev.hivens.libvault.desktop.bestEffort
 import dev.hivens.libvault.desktop.bindAll
 import dev.hivens.libvault.desktop.call
 import dev.hivens.libvault.desktop.voidCall
@@ -227,7 +228,7 @@ internal class SecurityBindings private constructor(
     }
 
     fun close() {
-        runCatching { arena.close() }
+        bestEffort { arena.close() }
     }
 
     // ── CoreFoundation marshalling ─────────────────────────────────────────────
@@ -281,7 +282,7 @@ internal class SecurityBindings private constructor(
     private fun releaseAll(refs: List<MemorySegment>) {
         for (ref in refs) {
             if (ref.address() == 0L) continue
-            runCatching { cfRelease.invokeExact(ref) as Unit }
+            bestEffort { cfRelease.invokeExact(ref) as Unit }
         }
     }
 
