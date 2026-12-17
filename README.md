@@ -174,7 +174,7 @@ caller inspects `tier` / `secure` and decides.
 ```toml
 # gradle/libs.versions.toml
 [versions]
-libvault = "0.3.0"
+libvault = "0.4.0"
 
 [libraries]
 libvault         = { group = "dev.hivens", name = "libvault",         version.ref = "libvault" }
@@ -221,5 +221,5 @@ Java 22+ on the build PATH, and an Android SDK (`ANDROID_HOME` or `sdk.dir` in
 ./gradlew :libvault-android:connectedDebugAndroidTest # the Keystore tier, on an attached device or emulator
 ./gradlew :libvault-desktop:nativeCheck               # every tier as a GraalVM native image (needs GRAALVM_HOME)
 ./gradlew :libvault-desktop:nativeAgentRun            # the same program under the native-image agent
-./gradlew publishToMavenCentral -PappVersion=0.3.0
+./gradlew publishToMavenCentral -PappVersion=0.4.0
 ```

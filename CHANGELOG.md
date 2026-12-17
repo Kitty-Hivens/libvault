@@ -7,6 +7,12 @@ All notable changes to libvault are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-17
+
+Ships the reachability metadata a GraalVM native image needs, so an application
+builds one against the jar as it is. The javadoc jars carry the KDoc, and the
+smoke harness is out of the published jar.
+
 ### Added
 
 - GraalVM native-image metadata in the `libvault` jar, under
