@@ -7,6 +7,20 @@ All notable changes to libvault are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-17
+
+### Changed
+
+- The native-image metadata the jar ships is rendered from the descriptor maps
+  the backends bind their calls from, by a test that fails when the committed
+  file drifts from the code, and that refuses a downcall handle bound outside
+  those maps. The file says what 0.4.0's said, with its entries in a different
+  order, so a native image built against either behaves the same. What changes
+  is that a call shape added to a backend can no longer ship without reaching
+  the metadata, where before it would have failed in a consumer's native build
+  and nowhere else. Linux is the only platform CI builds an image on, which
+  left the Windows and macOS shapes with nothing behind them.
+
 ## [0.4.0] - 2026-12-17
 
 Ships the reachability metadata a GraalVM native image needs, so an application
