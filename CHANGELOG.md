@@ -7,6 +7,8 @@ All notable changes to libvault are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-18
+
 ### Changed
 
 - The native-image metadata the jar ships is rendered from the descriptor maps
