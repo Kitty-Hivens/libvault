@@ -194,6 +194,22 @@ must launch with `--enable-native-access=ALL-UNNAMED`, or
 themselves for `Vault` through `META-INF/services`, which a fat jar has to keep.
 The Android module needs minSdk 26 and declares no permissions.
 
+**GraalVM native image.** The `libvault` jar ships its reachability metadata in
+`META-INF/native-image/dev.hivens/libvault/`, which `native-image` picks up from
+the classpath: every foreign call shape the three backends use, and the keyring
+service registration. Pass `--enable-native-access=ALL-UNNAMED` to
+`native-image` as well. The file tier needs no metadata of its own: its AES-GCM,
+PBKDF2 and SecureRandom come from the JDK, which `native-image` registers from
+the reachable `getInstance` calls, and Argon2id from BouncyCastle is plain Java.
+
+The jar enables `SharedArenaSupport`, because closing a vault closes the shared
+arena its native calls are bound in, and a native image supports that only with
+that (experimental) option. CI builds and runs a check program as a native image
+on Linux against the jar and its metadata, with GraalVM for JDK 25. Windows and
+macOS carry the same metadata, recorded from their bindings, but no CI builds an
+image there. Older GraalVM versions are untested, and the option the jar enables
+may not exist on them.
+
 ## Build
 
 Java 22+ on the build PATH, and an Android SDK (`ANDROID_HOME` or `sdk.dir` in
@@ -203,5 +219,7 @@ Java 22+ on the build PATH, and an Android SDK (`ANDROID_HOME` or `sdk.dir` in
 ./gradlew build                                       # compile + test every module
 ./gradlew :libvault-desktop:runSmoke                  # store/retrieve/delete against the live OS keyring
 ./gradlew :libvault-android:connectedDebugAndroidTest # the Keystore tier, on an attached device or emulator
+./gradlew :libvault-desktop:nativeCheck               # every tier as a GraalVM native image (needs GRAALVM_HOME)
+./gradlew :libvault-desktop:nativeAgentRun            # the same program under the native-image agent
 ./gradlew publishToMavenCentral -PappVersion=0.3.0
 ```

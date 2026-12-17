@@ -7,6 +7,25 @@ All notable changes to libvault are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- GraalVM native-image metadata in the `libvault` jar, under
+  `META-INF/native-image/dev.hivens/libvault/`: every foreign call shape the
+  Secret Service, Credential Manager and Keychain bindings use, and the keyring
+  service registration `Vault` loads. An application that builds a native image
+  needs nothing of its own for libvault beyond
+  `--enable-native-access=ALL-UNNAMED`. The jar's `native-image.properties`
+  enables `SharedArenaSupport`, which closing a vault needs: the backends bind
+  their calls in a shared arena and a native image closes one only with that
+  option. The encrypted-file tier needs no metadata: its AES-GCM, PBKDF2 and
+  SecureRandom come from the JDK, which native-image registers from the
+  reachable `getInstance` calls, and Argon2id is plain Java.
+- A check program that drives every tier without user input,
+  `./gradlew :libvault-desktop:nativeCheck` as a native image and
+  `nativeCheckOnJvm` as the JVM baseline, with `nativeAgentRun` recording what
+  a run reaches. CI builds and runs the image on Linux against the published
+  jar and its metadata.
+
 ### Removed
 
 - The smoke harness is no longer in the published `libvault` jar. It shipped

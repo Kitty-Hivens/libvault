@@ -1,0 +1,36 @@
+{
+  "reflection": [
+    { "type": "dev.hivens.libvault.desktop.DesktopKeyring" }
+  ],
+  "resources": [
+    { "glob": "META-INF/services/dev.hivens.libvault.internal.KeyringBackend" }
+  ],
+  "foreign": {
+    "downcalls": [
+      { "returnType": "jdouble", "parameterTypes": ["void*"] },
+      { "returnType": "jint", "parameterTypes": ["void*"] },
+      { "returnType": "jint", "parameterTypes": ["void*", "jint"] },
+      { "returnType": "jint", "parameterTypes": ["void*", "jint", "jint"] },
+      { "returnType": "jint", "parameterTypes": ["void*", "jint", "jint", "void*"] },
+      { "returnType": "jint", "parameterTypes": ["void*", "jint", "void*"] },
+      { "returnType": "jint", "parameterTypes": ["void*", "jint", "void*", "jint"] },
+      { "returnType": "jint", "parameterTypes": ["void*", "jint", "void*", "void*"] },
+      { "returnType": "jint", "parameterTypes": ["void*", "void*"] },
+      { "returnType": "jint", "parameterTypes": ["void*", "void*", "jlong", "jint"] },
+      { "returnType": "jlong", "parameterTypes": ["void*"] },
+      { "returnType": "void", "parameterTypes": ["void*"] },
+      { "returnType": "void", "parameterTypes": ["void*", "jint"] },
+      { "returnType": "void", "parameterTypes": ["void*", "void*"] },
+      { "returnType": "void", "parameterTypes": ["void*", "void*", "void*"] },
+      { "returnType": "void*", "parameterTypes": ["jint", "void*"] },
+      { "returnType": "void*", "parameterTypes": ["void*"] },
+      { "returnType": "void*", "parameterTypes": ["void*", "jlong"] },
+      { "returnType": "void*", "parameterTypes": ["void*", "void*"] },
+      { "returnType": "void*", "parameterTypes": ["void*", "void*", "jint", "void*"] },
+      { "returnType": "void*", "parameterTypes": ["void*", "void*", "jlong"] },
+      { "returnType": "void*", "parameterTypes": ["void*", "void*", "jlong", "jint", "jbyte"] },
+      { "returnType": "void*", "parameterTypes": ["void*", "void*", "void*", "jlong", "void*", "void*"] },
+      { "returnType": "void*", "parameterTypes": ["void*", "void*", "void*", "void*"] }
+    ]
+  }
+}
