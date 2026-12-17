@@ -1,12 +1,16 @@
 package dev.hivens.libvault.windows
 
+import dev.hivens.libvault.desktop.bindAll
+import dev.hivens.libvault.desktop.call
+import dev.hivens.libvault.desktop.voidCall
 import java.lang.foreign.Arena
 import java.lang.foreign.FunctionDescriptor
-import java.lang.foreign.Linker
 import java.lang.foreign.MemoryLayout
 import java.lang.foreign.MemorySegment
 import java.lang.foreign.SymbolLookup
 import java.lang.foreign.ValueLayout
+import java.lang.foreign.ValueLayout.ADDRESS
+import java.lang.foreign.ValueLayout.JAVA_INT
 import java.lang.invoke.MethodHandle
 import java.nio.charset.StandardCharsets
 
@@ -26,12 +30,14 @@ import java.nio.charset.StandardCharsets
  */
 internal class Win32Bindings private constructor(
     private val arena: Arena,
-    private val credWrite: MethodHandle,
-    private val credRead: MethodHandle,
-    private val credDelete: MethodHandle,
-    private val credEnumerate: MethodHandle,
-    private val credFree: MethodHandle,
+    handles: Map<String, MethodHandle>,
 ) {
+
+    private val credWrite = handles.getValue("CredWriteW")
+    private val credRead = handles.getValue("CredReadW")
+    private val credDelete = handles.getValue("CredDeleteW")
+    private val credEnumerate = handles.getValue("CredEnumerateW")
+    private val credFree = handles.getValue("CredFree")
 
     /**
      * One credential as read back. [blob] is null unless the read asked for the
@@ -184,38 +190,25 @@ internal class Win32Bindings private constructor(
             ValueLayout.ADDRESS.withName("UserName"),
         )
 
+        /**
+         * The Credential Manager calls this backend binds. The shipped
+         * native-image metadata is rendered from this map, so a call added here
+         * reaches the metadata on its own.
+         */
+        internal val DOWNCALLS: Map<String, FunctionDescriptor> = linkedMapOf(
+            "CredWriteW" to call(JAVA_INT, ADDRESS, JAVA_INT),
+            "CredReadW" to call(JAVA_INT, ADDRESS, JAVA_INT, JAVA_INT, ADDRESS),
+            "CredDeleteW" to call(JAVA_INT, ADDRESS, JAVA_INT, JAVA_INT),
+            "CredEnumerateW" to call(JAVA_INT, ADDRESS, JAVA_INT, ADDRESS, ADDRESS),
+            "CredFree" to voidCall(ADDRESS),
+        )
+
         fun load(): Win32Bindings? {
             val arena = Arena.ofShared()
             val lookup = runCatching { SymbolLookup.libraryLookup(ADVAPI32, arena) }.getOrNull()
                 ?: run { arena.close(); return null }
-            val credWrite = lookup.downcall(
-                "CredWriteW",
-                FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.JAVA_INT),
-            )
-            val credRead = lookup.downcall(
-                "CredReadW",
-                FunctionDescriptor.of(
-                    ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.JAVA_INT,
-                    ValueLayout.JAVA_INT, ValueLayout.ADDRESS,
-                ),
-            )
-            val credDelete = lookup.downcall(
-                "CredDeleteW",
-                FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT),
-            )
-            val credEnumerate = lookup.downcall(
-                "CredEnumerateW",
-                FunctionDescriptor.of(
-                    ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.JAVA_INT,
-                    ValueLayout.ADDRESS, ValueLayout.ADDRESS,
-                ),
-            )
-            val credFree = lookup.downcall("CredFree", FunctionDescriptor.ofVoid(ValueLayout.ADDRESS))
-            if (credWrite == null || credRead == null || credDelete == null || credEnumerate == null || credFree == null) {
-                arena.close()
-                return null
-            }
-            return Win32Bindings(arena, credWrite, credRead, credDelete, credEnumerate, credFree)
+            val handles = lookup.bindAll(DOWNCALLS) ?: run { arena.close(); return null }
+            return Win32Bindings(arena, handles)
         }
     }
 }
@@ -227,9 +220,4 @@ private fun Arena.allocateUtf16LE(s: String): MemorySegment {
     segment.set(ValueLayout.JAVA_BYTE, bytes.size.toLong(), 0)
     segment.set(ValueLayout.JAVA_BYTE, (bytes.size + 1).toLong(), 0)
     return segment
-}
-
-private fun SymbolLookup.downcall(name: String, descriptor: FunctionDescriptor): MethodHandle? {
-    val symbol = find(name).orElse(null) ?: return null
-    return Linker.nativeLinker().downcallHandle(symbol, descriptor)
 }

@@ -202,6 +202,11 @@ service registration. Pass `--enable-native-access=ALL-UNNAMED` to
 PBKDF2 and SecureRandom come from the JDK, which `native-image` registers from
 the reachable `getInstance` calls, and Argon2id from BouncyCastle is plain Java.
 
+That file is not maintained by hand: a test renders it from the descriptor maps
+each backend binds its calls from, and fails when the committed file differs, so
+a call shape added to a backend cannot ship without reaching the metadata. The
+same test refuses a downcall handle bound outside those maps.
+
 The jar enables `SharedArenaSupport`, because closing a vault closes the shared
 arena its native calls are bound in, and a native image supports that only with
 that (experimental) option. CI builds and runs a check program as a native image

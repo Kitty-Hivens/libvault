@@ -1,11 +1,18 @@
 package dev.hivens.libvault.macos
 
+import dev.hivens.libvault.desktop.bindAll
+import dev.hivens.libvault.desktop.call
+import dev.hivens.libvault.desktop.voidCall
 import java.lang.foreign.Arena
 import java.lang.foreign.FunctionDescriptor
-import java.lang.foreign.Linker
 import java.lang.foreign.MemorySegment
 import java.lang.foreign.SymbolLookup
 import java.lang.foreign.ValueLayout
+import java.lang.foreign.ValueLayout.ADDRESS
+import java.lang.foreign.ValueLayout.JAVA_BYTE
+import java.lang.foreign.ValueLayout.JAVA_DOUBLE
+import java.lang.foreign.ValueLayout.JAVA_INT
+import java.lang.foreign.ValueLayout.JAVA_LONG
 import java.lang.invoke.MethodHandle
 
 /**
@@ -18,23 +25,26 @@ import java.lang.invoke.MethodHandle
  */
 internal class SecurityBindings private constructor(
     private val arena: Arena,
-    private val secItemAdd: MethodHandle,
-    private val secItemCopyMatching: MethodHandle,
-    private val secItemUpdate: MethodHandle,
-    private val secItemDelete: MethodHandle,
-    private val cfRelease: MethodHandle,
-    private val cfStringCreate: MethodHandle,
-    private val cfDataCreate: MethodHandle,
-    private val cfDictionaryCreate: MethodHandle,
-    private val cfDataGetBytePtr: MethodHandle,
-    private val cfDataGetLength: MethodHandle,
-    private val cfArrayGetCount: MethodHandle,
-    private val cfArrayGetValueAtIndex: MethodHandle,
-    private val cfDictionaryGetValue: MethodHandle,
-    private val cfStringGetCString: MethodHandle,
-    private val cfDateGetAbsoluteTime: MethodHandle,
+    security: Map<String, MethodHandle>,
+    cf: Map<String, MethodHandle>,
     private val c: Constants,
 ) {
+
+    private val secItemAdd = security.getValue("SecItemAdd")
+    private val secItemCopyMatching = security.getValue("SecItemCopyMatching")
+    private val secItemUpdate = security.getValue("SecItemUpdate")
+    private val secItemDelete = security.getValue("SecItemDelete")
+    private val cfRelease = cf.getValue("CFRelease")
+    private val cfStringCreate = cf.getValue("CFStringCreateWithBytes")
+    private val cfDataCreate = cf.getValue("CFDataCreate")
+    private val cfDictionaryCreate = cf.getValue("CFDictionaryCreate")
+    private val cfDataGetBytePtr = cf.getValue("CFDataGetBytePtr")
+    private val cfDataGetLength = cf.getValue("CFDataGetLength")
+    private val cfArrayGetCount = cf.getValue("CFArrayGetCount")
+    private val cfArrayGetValueAtIndex = cf.getValue("CFArrayGetValueAtIndex")
+    private val cfDictionaryGetValue = cf.getValue("CFDictionaryGetValue")
+    private val cfStringGetCString = cf.getValue("CFStringGetCString")
+    private val cfDateGetAbsoluteTime = cf.getValue("CFDateGetAbsoluteTime")
 
     /** Deref'd kSec/kCF constants, grouped so the constructor stays readable. */
     internal class Constants(
@@ -293,6 +303,33 @@ internal class SecurityBindings private constructor(
             "kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly",
         )
 
+        /**
+         * Keychain Services, from Security.framework. The shipped native-image
+         * metadata is rendered from this map and the one below, so a call added
+         * here reaches the metadata on its own.
+         */
+        internal val SECURITY_DOWNCALLS: Map<String, FunctionDescriptor> = linkedMapOf(
+            "SecItemAdd" to call(JAVA_INT, ADDRESS, ADDRESS),
+            "SecItemCopyMatching" to call(JAVA_INT, ADDRESS, ADDRESS),
+            "SecItemUpdate" to call(JAVA_INT, ADDRESS, ADDRESS),
+            "SecItemDelete" to call(JAVA_INT, ADDRESS),
+        )
+
+        /** CoreFoundation, which carries the values Keychain Services takes and hands back. */
+        internal val CORE_FOUNDATION_DOWNCALLS: Map<String, FunctionDescriptor> = linkedMapOf(
+            "CFRelease" to voidCall(ADDRESS),
+            "CFStringCreateWithBytes" to call(ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, JAVA_INT, JAVA_BYTE),
+            "CFDataCreate" to call(ADDRESS, ADDRESS, ADDRESS, JAVA_LONG),
+            "CFDictionaryCreate" to call(ADDRESS, ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS),
+            "CFDataGetBytePtr" to call(ADDRESS, ADDRESS),
+            "CFDataGetLength" to call(JAVA_LONG, ADDRESS),
+            "CFArrayGetCount" to call(JAVA_LONG, ADDRESS),
+            "CFArrayGetValueAtIndex" to call(ADDRESS, ADDRESS, JAVA_LONG),
+            "CFDictionaryGetValue" to call(ADDRESS, ADDRESS, ADDRESS),
+            "CFStringGetCString" to call(JAVA_INT, ADDRESS, ADDRESS, JAVA_LONG, JAVA_INT),
+            "CFDateGetAbsoluteTime" to call(JAVA_DOUBLE, ADDRESS),
+        )
+
         fun load(): SecurityBindings? {
             val arena = Arena.ofShared()
             val security = runCatching { SymbolLookup.libraryLookup(SECURITY, arena) }.getOrNull()
@@ -302,27 +339,12 @@ internal class SecurityBindings private constructor(
                 return null
             }
 
-            val secItemAdd = security.downcall("SecItemAdd", FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS))
-            val secItemCopy = security.downcall("SecItemCopyMatching", FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS))
-            val secItemUpdate = security.downcall("SecItemUpdate", FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS))
-            val secItemDelete = security.downcall("SecItemDelete", FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS))
-            val cfRelease = cf.downcall("CFRelease", FunctionDescriptor.ofVoid(ValueLayout.ADDRESS))
-            val cfStringCreate = cf.downcall(
-                "CFStringCreateWithBytes",
-                FunctionDescriptor.of(ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.JAVA_LONG, ValueLayout.JAVA_INT, ValueLayout.JAVA_BYTE),
-            )
-            val cfDataCreate = cf.downcall("CFDataCreate", FunctionDescriptor.of(ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.JAVA_LONG))
-            val cfDictionaryCreate = cf.downcall(
-                "CFDictionaryCreate",
-                FunctionDescriptor.of(ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.JAVA_LONG, ValueLayout.ADDRESS, ValueLayout.ADDRESS),
-            )
-            val cfDataGetBytePtr = cf.downcall("CFDataGetBytePtr", FunctionDescriptor.of(ValueLayout.ADDRESS, ValueLayout.ADDRESS))
-            val cfDataGetLength = cf.downcall("CFDataGetLength", FunctionDescriptor.of(ValueLayout.JAVA_LONG, ValueLayout.ADDRESS))
-            val cfArrayGetCount = cf.downcall("CFArrayGetCount", FunctionDescriptor.of(ValueLayout.JAVA_LONG, ValueLayout.ADDRESS))
-            val cfArrayGetValueAtIndex = cf.downcall("CFArrayGetValueAtIndex", FunctionDescriptor.of(ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.JAVA_LONG))
-            val cfDictionaryGetValue = cf.downcall("CFDictionaryGetValue", FunctionDescriptor.of(ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS))
-            val cfStringGetCString = cf.downcall("CFStringGetCString", FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.JAVA_LONG, ValueLayout.JAVA_INT))
-            val cfDateGetAbsoluteTime = cf.downcall("CFDateGetAbsoluteTime", FunctionDescriptor.of(ValueLayout.JAVA_DOUBLE, ValueLayout.ADDRESS))
+            val securityHandles = security.bindAll(SECURITY_DOWNCALLS)
+            val cfHandles = cf.bindAll(CORE_FOUNDATION_DOWNCALLS)
+            if (securityHandles == null || cfHandles == null) {
+                arena.close()
+                return null
+            }
 
             val kSecClass = derefCFConstant(security, "kSecClass")
             val kSecClassGenericPassword = derefCFConstant(security, "kSecClassGenericPassword")
@@ -344,12 +366,7 @@ internal class SecurityBindings private constructor(
             val keyCallBacks = cf.find("kCFTypeDictionaryKeyCallBacks").orElse(null)
             val valueCallBacks = cf.find("kCFTypeDictionaryValueCallBacks").orElse(null)
 
-            if (secItemAdd == null || secItemCopy == null || secItemUpdate == null || secItemDelete == null ||
-                cfRelease == null || cfStringCreate == null || cfDataCreate == null || cfDictionaryCreate == null ||
-                cfDataGetBytePtr == null || cfDataGetLength == null || cfArrayGetCount == null ||
-                cfArrayGetValueAtIndex == null || cfDictionaryGetValue == null || cfStringGetCString == null ||
-                cfDateGetAbsoluteTime == null ||
-                kSecClass == null || kSecClassGenericPassword == null || kSecAttrService == null ||
+            if (kSecClass == null || kSecClassGenericPassword == null || kSecAttrService == null ||
                 kSecAttrAccount == null || kSecValueData == null || kSecReturnData == null ||
                 kSecReturnAttributes == null || kSecMatchLimit == null || kSecMatchLimitAll == null ||
                 kSecAttrLabel == null || kCFBooleanTrue == null || keyCallBacks == null || valueCallBacks == null
@@ -364,11 +381,7 @@ internal class SecurityBindings private constructor(
                 kSecAttrCreationDate, kSecAttrModificationDate, kSecAttrAccessible, accessibleValues,
                 kCFBooleanTrue, keyCallBacks, valueCallBacks,
             )
-            return SecurityBindings(
-                arena, secItemAdd, secItemCopy, secItemUpdate, secItemDelete, cfRelease, cfStringCreate,
-                cfDataCreate, cfDictionaryCreate, cfDataGetBytePtr, cfDataGetLength, cfArrayGetCount,
-                cfArrayGetValueAtIndex, cfDictionaryGetValue, cfStringGetCString, cfDateGetAbsoluteTime, constants,
-            )
+            return SecurityBindings(arena, securityHandles, cfHandles, constants)
         }
 
         private fun derefCFConstant(lookup: SymbolLookup, name: String): MemorySegment? {
@@ -376,9 +389,4 @@ internal class SecurityBindings private constructor(
             return storage.reinterpret(8).get(ValueLayout.ADDRESS, 0).takeIf { it.address() != 0L }
         }
     }
-}
-
-private fun SymbolLookup.downcall(name: String, descriptor: FunctionDescriptor): MethodHandle? {
-    val symbol = find(name).orElse(null) ?: return null
-    return Linker.nativeLinker().downcallHandle(symbol, descriptor)
 }
