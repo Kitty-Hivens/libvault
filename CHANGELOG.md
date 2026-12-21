@@ -7,6 +7,13 @@ All notable changes to libvault are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- Linux: a plain jar or a jlinked runtime on NixOS, or any JDK from nixpkgs,
+  found no libdbus, so the Secret Service backend was unavailable and secrets
+  fell to the file tier. libdbus is now loaded through solibfinder, which also
+  looks at `-Ddev.hivens.libdbus`, `java.library.path`, `NIX_LD_LIBRARY_PATH`
+  and the copy other processes of the session have open.
+
 ## [0.4.1] - 2026-12-18
 
 ### Changed
