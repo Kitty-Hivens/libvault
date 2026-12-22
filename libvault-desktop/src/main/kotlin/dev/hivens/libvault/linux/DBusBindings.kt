@@ -3,11 +3,12 @@ package dev.hivens.libvault.linux
 import dev.hivens.libvault.desktop.bindAll
 import dev.hivens.libvault.desktop.call
 import dev.hivens.libvault.desktop.voidCall
+import dev.hivens.solibfinder.SoLibFinder
+import dev.hivens.solibfinder.SystemLibrary
 import java.lang.foreign.Arena
 import java.lang.foreign.FunctionDescriptor
 import java.lang.foreign.MemoryLayout
 import java.lang.foreign.MemorySegment
-import java.lang.foreign.SymbolLookup
 import java.lang.foreign.ValueLayout
 import java.lang.foreign.ValueLayout.ADDRESS
 import java.lang.foreign.ValueLayout.JAVA_INT
@@ -47,8 +48,6 @@ internal class DBusBindings private constructor(
         const val DBUS_TYPE_VARIANT: Byte = 'v'.code.toByte()
         const val DBUS_TYPE_STRUCT: Byte = 'r'.code.toByte()  // also '(' ')'
         const val DBUS_TYPE_DICT_ENTRY: Byte = 'e'.code.toByte()  // also '{' '}'
-
-        private val LIB_CANDIDATES = listOf("dbus-1", "dbus-1.so.3", "libdbus-1.so.3")
 
         /**
          * Every libdbus symbol this backend binds, with the descriptor it is
@@ -113,12 +112,14 @@ internal class DBusBindings private constructor(
          * Load libdbus and bind every symbol in [DOWNCALLS]. Returns null when
          * the library is absent or any symbol is missing -- the Linux backend
          * then reports unavailable and selection degrades to the file fallback.
+         *
+         * The dynamic linker finds libdbus by name on most systems. Where it
+         * does not, as on NixOS, [SoLibFinder] looks further, and logs what
+         * to set when nothing is found.
          */
         fun load(): DBusBindings? {
             val arena = Arena.ofShared()
-            val lookup = LIB_CANDIDATES.firstNotNullOfOrNull { name ->
-                runCatching { SymbolLookup.libraryLookup(name, arena) }.getOrNull()
-            } ?: run {
+            val lookup = SoLibFinder.open(SystemLibrary.DBUS, arena) ?: run {
                 arena.close()
                 return null
             }

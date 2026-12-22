@@ -161,6 +161,8 @@ dependencies {
     // `api`: every type a consumer compiles against (SecretVault, VaultConfig,
     // the capabilities) lives in core, so it has to reach their classpath.
     api(project(":libvault-core"))
+    // Opens libdbus on Linux, also where dlopen by name finds nothing, as on NixOS.
+    implementation(libs.solibfinder)
 
     testImplementation(platform("org.junit:junit-bom:${libs.versions.junit.get()}"))
     testImplementation(libs.junit.jupiter)

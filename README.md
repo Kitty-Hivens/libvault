@@ -194,6 +194,16 @@ must launch with `--enable-native-access=ALL-UNNAMED`, or
 themselves for `Vault` through `META-INF/services`, which a fat jar has to keep.
 The Android module needs minSdk 26 and declares no permissions.
 
+**NixOS.** On Linux the desktop module loads libdbus through
+[solibfinder](https://github.com/Kitty-Hivens/solibfinder), which also finds it
+where the dynamic linker does not by name: on NixOS, or under a JDK from
+nixpkgs, it takes the copy the desktop already has open. When that finds
+nothing, the Secret Service backend reports itself unavailable and the log says
+what to set: the path, as
+`-Ddev.hivens.libdbus=/nix/store/...-dbus-<version>-lib/lib/libdbus-1.so.3`, or
+its directory in `java.library.path`. On the module path, grant native access
+to `solibfinder` as well.
+
 **GraalVM native image.** The `libvault` jar ships its reachability metadata in
 `META-INF/native-image/dev.hivens/libvault/`, which `native-image` picks up from
 the classpath: every foreign call shape the three backends use, and the keyring
