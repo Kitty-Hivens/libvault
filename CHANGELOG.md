@@ -5,14 +5,16 @@ All notable changes to libvault are documented here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Each release is a
 `vX.Y.Z` tag, and its GitHub release carries that version's section below.
 
-## [Unreleased]
+## [0.4.2] - 2026-12-23
 
 ### Fixed
 - Linux: a plain jar or a jlinked runtime on NixOS, or any JDK from nixpkgs,
   found no libdbus, so the Secret Service backend was unavailable and secrets
-  fell to the file tier. libdbus is now loaded through solibfinder, which also
-  looks at `-Ddev.hivens.libdbus`, `java.library.path`, `NIX_LD_LIBRARY_PATH`
-  and the copy other processes of the session have open.
+  fell to the file tier. libdbus is now loaded through `dev.hivens:solibfinder`
+  0.1.2, a new dependency of `libvault` that arrives with it, which also looks
+  at `-Ddev.hivens.libdbus`, `java.library.path`, `NIX_LD_LIBRARY_PATH` and the
+  copy other processes of the same user have open, when nobody else can write
+  to it.
 
 ## [0.4.1] - 2026-12-18
 
