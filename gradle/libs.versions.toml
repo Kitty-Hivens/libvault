@@ -26,7 +26,7 @@ androidMinSdk     = "26"
 # Sniffer checks core's bytecode against the Android API signature of the same
 # level as androidMinSdk above. Move the two together.
 animalSniffer       = "2.0.1"
-androidApiSignature = "0.16.0"
+androidApiSignature = "0.17.0"
 
 # Argon2id for the Passphrase key-derivation tier. BouncyCastle's provider is
 # PURE JAVA -- no bundled native .so/.dll/.dylib (unlike argon2-jvm), so the
